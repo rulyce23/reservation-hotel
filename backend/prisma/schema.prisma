@@ -1,0 +1,142 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// User model untuk authentication
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  username  String   @unique
+  password  String
+  firstName String
+  lastName  String
+  phone     String?
+  role      String   @default("GUEST") // ADMIN, MANAGER, RECEPTIONIST, GUEST
+  avatar    String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  reservations Reservation[]
+  reviews      Review[]
+
+  @@map("users")
+}
+
+// Room model untuk kamar hotel
+model Room {
+  id          String   @id @default(cuid())
+  roomNumber  String   @unique
+  roomType    String   // SINGLE, DOUBLE, TWIN, SUITE, DELUXE, PRESIDENTIAL
+  floor       Int
+  capacity    Int
+  price       Float
+  description String?
+  amenities   String   // JSON string of amenities array
+  images      String   // JSON string of image URLs array
+  isAvailable Boolean  @default(true)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  reservations Reservation[]
+  reviews      Review[]
+
+  @@map("rooms")
+}
+
+// Reservation model untuk booking
+model Reservation {
+  id            String   @id @default(cuid())
+  reservationId String   @unique // Custom reservation ID
+  userId        String
+  roomId        String
+  checkIn       DateTime
+  checkOut      DateTime
+  guests        Int
+  totalPrice    Float
+  status        String   @default("PENDING") // PENDING, CONFIRMED, CHECKED_IN, CHECKED_OUT, CANCELLED, NO_SHOW
+  paymentStatus String   @default("PENDING") // PENDING, PAID, FAILED, REFUNDED, PARTIAL
+  specialRequests String?
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@map("reservations")
+}
+
+// Payment model untuk pembayaran
+model Payment {
+  id             String   @id @default(cuid())
+  reservationId  String
+  amount         Float
+  paymentMethod  String   // CASH, CREDIT_CARD, DEBIT_CARD, BANK_TRANSFER, DIGITAL_WALLET, VOUCHER
+  paymentStatus  String   @default("PENDING") // PENDING, PAID, FAILED, REFUNDED, PARTIAL
+  transactionId  String?  @unique
+  paymentDate    DateTime?
+  notes          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
+
+// Review model untuk review kamar
+model Review {
+  id        String   @id @default(cuid())
+  userId    String
+  roomId    String
+  rating    Int      // 1-5 stars
+  comment   String?
+  isVisible Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@map("reviews")
+}
+
+// Backup model untuk tracking backup files
+model Backup {
+  id          String   @id @default(cuid())
+  filename    String   @unique
+  type        String   // SQL, EXCEL, JSON, FULL
+  size        Int      // File size in bytes
+  description String?
+  createdAt   DateTime @default(now())
+
+  @@map("backups")
+}
+
+// System settings model
+model Setting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+  type  String @default("string") // string, number, boolean, json
+  description String?
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
